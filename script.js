@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  const WHATSAPP_NUMBER = '94771234567';
+  const WHATSAPP_NUMBER = '94720657687';
 
   // --- Mobile Navigation Drawer ---
   const menuToggle = document.getElementById('menuToggle');
@@ -62,9 +62,7 @@
   const calcKgService = document.getElementById('calcKgService');
   const calcWeightRange = document.getElementById('calcWeightRange');
   const weightReadout = document.getElementById('weightReadout');
-  const calcExpress = document.getElementById('calcExpress');
   const calcArea = document.getElementById('calcArea');
-  const pieceTypeRadios = document.querySelectorAll('input[name="pieceServiceType"]');
   const counterRows = document.querySelectorAll('.counter-row');
 
   const estSubtotalEl = document.getElementById('estSubtotal');
@@ -74,98 +72,79 @@
 
   let calcMode = 'kg';
   const pieceQty = {
-    shirt: 3,
-    trousers: 2,
-    saree: 0,
-    sheet: 0,
+    shirt: 2,
+    shorts: 1,
+    tshirt: 2,
+    underwear: 0,
+    socks: 0,
   };
 
   let latestEstimate = {
     summary: '',
-    serviceValue: 'Wash, Dry & Steam Iron (Rs. 650/kg)',
+    serviceValue: 'Wash, Dry & Press — Per Kg (Rs. 1,250.00/kg)',
     areaName: 'Dharga Town',
     total: 0,
   };
 
   function formatRs(amount) {
-    return 'Rs. ' + Number(amount).toLocaleString('en-LK');
-  }
-
-  function computeDeliveryFee(area, subtotal) {
-    if (subtotal === 0) return 0;
-    if (area === 'dharga') return 0;
-    if (area === 'aluthgama') return subtotal >= 1500 ? 0 : 200;
-    if (area === 'bentota') return subtotal >= 2000 ? 0 : 300;
-    return 0;
-  }
-
-  function updatePieceRateLabels() {
-    const pieceType = document.querySelector('input[name="pieceServiceType"]:checked')?.value || 'washIron';
-    counterRows.forEach((row) => {
-      const rate = pieceType === 'ironOnly' ? Number(row.dataset.iron) : Number(row.dataset.wash);
-      const rateEl = row.querySelector('.counter-rate');
-      if (rateEl) rateEl.textContent = formatRs(rate) + ' each';
-    });
+    return (
+      'Rs. ' +
+      Number(amount).toLocaleString('en-LK', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })
+    );
   }
 
   function recalculateEstimate() {
     let subtotal = 0;
     let summaryText = '';
-    let mappedService = 'Wash, Dry & Steam Iron (Rs. 650/kg)';
+    let mappedService = 'Wash, Dry & Press — Per Kg (Rs. 1,250.00/kg)';
 
     if (calcMode === 'kg') {
-      const ratePerKg = Number(calcKgService.value);
-      const weight = Number(calcWeightRange.value);
-      const expressAdd = calcExpress.checked ? 200 : 0;
-      subtotal = (ratePerKg + expressAdd) * weight;
-      weightReadout.textContent = weight + ' kg';
+      const ratePerKg = Number(calcKgService?.value || 1250);
+      const weight = Number(calcWeightRange?.value || 2);
+      subtotal = ratePerKg * weight;
+      if (weightReadout) weightReadout.textContent = weight + ' kg';
 
-      const selectedOpt = calcKgService.options[calcKgService.selectedIndex];
-      const pkgLabel = selectedOpt ? selectedOpt.dataset.label : 'Per-Kg Laundry';
-      summaryText = `${weight} kg • ${pkgLabel}${calcExpress.checked ? ' + Same-Day Express' : ''}`;
-
-      if (ratePerKg === 450) mappedService = 'Wash & Fold (Rs. 450/kg)';
-      else if (ratePerKg === 650) mappedService = 'Wash, Dry & Steam Iron (Rs. 650/kg)';
-      else if (ratePerKg === 300) mappedService = 'Tumble Dry Only (Rs. 300/kg)';
-      else mappedService = 'Per-Piece Garments / Ironing';
+      const selectedOpt = calcKgService?.options[calcKgService.selectedIndex];
+      const pkgLabel = selectedOpt ? selectedOpt.dataset.label : 'Wash, Dry & Press (Rs. 1,250.00/kg)';
+      summaryText = `${weight} kg • ${pkgLabel}`;
+      mappedService = 'Wash, Dry & Press — Per Kg (Rs. 1,250.00/kg)';
     } else {
-      const pieceType = document.querySelector('input[name="pieceServiceType"]:checked')?.value || 'washIron';
       const chosenParts = [];
 
       counterRows.forEach((row) => {
         const key = row.dataset.item;
         const count = pieceQty[key] || 0;
-        const unitRate = pieceType === 'ironOnly' ? Number(row.dataset.iron) : Number(row.dataset.wash);
+        const unitRate = Number(row.dataset.price || 0);
         subtotal += count * unitRate;
         if (count > 0) {
           chosenParts.push(`${count}× ${row.dataset.label}`);
         }
       });
 
-      const modeLabel = pieceType === 'ironOnly' ? 'Iron Only' : 'Wash & Steam Iron';
-      summaryText = chosenParts.length > 0
-        ? `${modeLabel}: ${chosenParts.join(', ')}`
-        : `${modeLabel} (select items)`;
-      mappedService = 'Per-Piece Garments / Ironing';
+      summaryText =
+        chosenParts.length > 0
+          ? `Wash, Dry & Press (Per Piece): ${chosenParts.join(', ')}`
+          : 'Wash, Dry & Press (Per Piece — select items)';
+      mappedService = 'Wash, Dry & Press — Per Piece';
     }
 
-    const areaKey = calcArea.value;
+    const areaKey = calcArea?.value || 'dharga';
     const areaMap = { dharga: 'Dharga Town', aluthgama: 'Aluthgama', bentota: 'Bentota' };
-    const deliveryFee = computeDeliveryFee(areaKey, subtotal);
+    const deliveryFee = 0;
     const total = subtotal + deliveryFee;
 
-    estSubtotalEl.textContent = formatRs(subtotal);
-    if (deliveryFee === 0) {
+    if (estSubtotalEl) estSubtotalEl.textContent = formatRs(subtotal);
+    if (estDeliveryEl) {
       estDeliveryEl.textContent = subtotal === 0 ? '—' : 'FREE';
       estDeliveryEl.classList.add('delivery-free');
-    } else {
-      estDeliveryEl.textContent = formatRs(deliveryFee);
-      estDeliveryEl.classList.remove('delivery-free');
     }
-    estTotalEl.textContent = formatRs(total);
+    if (estTotalEl) estTotalEl.textContent = formatRs(total);
 
     latestEstimate = {
-      summary: `${summaryText} • Est. Total ${formatRs(total)} (${deliveryFee === 0 ? 'Free Pickup' : 'Incl. ' + formatRs(deliveryFee) + ' pickup'})`,
+      summary: `${summaryText} • Est. Total ${formatRs(total)} (Free Local Pickup & Delivery)`,
       serviceValue: mappedService,
       areaName: areaMap[areaKey] || 'Dharga Town',
       total,
@@ -182,16 +161,9 @@
     });
   });
 
-  [calcKgService, calcWeightRange, calcExpress, calcArea].forEach((el) => {
+  [calcKgService, calcWeightRange, calcArea].forEach((el) => {
     if (el) el.addEventListener('input', recalculateEstimate);
     if (el) el.addEventListener('change', recalculateEstimate);
-  });
-
-  pieceTypeRadios.forEach((radio) => {
-    radio.addEventListener('change', () => {
-      updatePieceRateLabels();
-      recalculateEstimate();
-    });
   });
 
   counterRows.forEach((row) => {
@@ -231,14 +203,7 @@
 
   function updateAreaBadge() {
     if (!custArea || !formAreaBadge) return;
-    const val = custArea.value;
-    if (val === 'Dharga Town') {
-      formAreaBadge.textContent = 'Dharga Town: Free Pickup';
-    } else if (val === 'Aluthgama') {
-      formAreaBadge.textContent = 'Aluthgama: Free Rs. 1,500+';
-    } else {
-      formAreaBadge.textContent = 'Bentota: Free Rs. 2,000+';
-    }
+    formAreaBadge.textContent = `${custArea.value}: Free Local Pickup`;
   }
 
   if (custArea) {
@@ -368,6 +333,5 @@
   // Initialize estimator & year
   const yearEl = document.getElementById('currentYear');
   if (yearEl) yearEl.textContent = String(new Date().getFullYear());
-  updatePieceRateLabels();
   recalculateEstimate();
 })();
