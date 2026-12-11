@@ -330,6 +330,66 @@
     });
   }
 
+  // --- Photo Gallery Filter & Lightbox ---
+  const filterChips = document.querySelectorAll('.filter-chip[data-filter]');
+  const galleryItems = document.querySelectorAll('.gallery-item');
+  const lightbox = document.getElementById('photoLightbox');
+  const lightboxImg = document.getElementById('lightboxImg');
+  const lightboxCaption = document.getElementById('lightboxCaption');
+  const lightboxClose = document.getElementById('lightboxClose');
+
+  function applyGalleryFilter(filter) {
+    galleryItems.forEach((item) => {
+      const show =
+        filter === 'featured'
+          ? item.dataset.featured === 'true'
+          : item.dataset.cat === filter;
+      item.hidden = !show;
+    });
+  }
+
+  filterChips.forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const filter = chip.dataset.filter;
+      filterChips.forEach((c) => c.classList.toggle('is-active', c === chip));
+      applyGalleryFilter(filter);
+    });
+  });
+
+  if (galleryItems.length > 0) {
+    applyGalleryFilter('featured');
+  }
+
+  function closeLightbox() {
+    if (!lightbox) return;
+    lightbox.hidden = true;
+    if (lightboxImg) lightboxImg.src = '';
+  }
+
+  galleryItems.forEach((item) => {
+    item.addEventListener('click', () => {
+      const img = item.querySelector('img');
+      const cap = item.querySelector('figcaption');
+      if (!lightbox || !lightboxImg || !img) return;
+      lightboxImg.src = img.src;
+      lightboxImg.alt = img.alt;
+      if (lightboxCaption) lightboxCaption.textContent = cap ? cap.textContent : '';
+      lightbox.hidden = false;
+    });
+  });
+
+  if (lightboxClose) {
+    lightboxClose.addEventListener('click', closeLightbox);
+  }
+  if (lightbox) {
+    lightbox.addEventListener('click', (e) => {
+      if (e.target === lightbox) closeLightbox();
+    });
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeLightbox();
+  });
+
   // Initialize estimator & year
   const yearEl = document.getElementById('currentYear');
   if (yearEl) yearEl.textContent = String(new Date().getFullYear());
